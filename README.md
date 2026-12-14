@@ -47,10 +47,49 @@ npm run build    # writes the finished site to dist/
 
 Node.js 20.19+ or 22.12+ is required (the versions Vite supports).
 
-## 5. Publish (for example on Hostinger)
+## 5. Publish
 
-Upload everything inside `dist/` (including the hidden `.htaccess`) to your site's `public_html` folder.
-`.htaccess` sends every page address to `index.html`, so `/admin` still loads after a refresh.
+**Netlify** (live at https://bd-dental-clinic-booking-system.netlify.app): run `npx netlify-cli deploy --prod`
+from this folder. It builds with your `.env.local` and uploads `dist/`. [`netlify.toml`](netlify.toml) sends every
+page address to `index.html` and sets the security headers below.
+
+**Apache hosting such as Hostinger**: upload everything inside `dist/` (including the hidden `.htaccess`) to
+`public_html`. `.htaccess` sends every page address to `index.html`, so `/admin` still loads after a refresh.
+The security headers in `netlify.toml` don't apply there.
+
+## Security
+
+The Supabase URL and anon key are inside the website's JavaScript, so anyone can read them. That is
+how Supabase is meant to work: the database's Row Level Security decides what the key can do. With it,
+the public can read treatments, hours, closed dates and clinic settings, see which times are taken
+(never who booked them), and send a booking request, which the database checks and always saves as
+pending. Only signed-in staff listed in `admin_users` can read or change appointments and settings.
+
+Never put the Supabase **service_role** key in `.env.local`, in Netlify or anywhere in this project:
+it skips every rule.
+
+Already in place on the website:
+
+- Strict security headers in `netlify.toml`: the browser only runs this site's own code, only talks to
+  Supabase, only frames the Google map, and refuses to let other sites frame this one. HTTPS is enforced.
+- `/admin` is kept out of search results.
+- No unsafe HTML, and external links open without access to this page. `npm audit` reports 0 issues.
+
+**Do these once in Supabase** (the website can't do them for you):
+
+1. **Stop booking spam.** In SQL Editor, run [`supabase/security-hardening.sql`](supabase/security-hardening.sql).
+   One email or phone can then hold at most 2 upcoming requests, the clinic accepts at most 20 online
+   requests an hour, and phone numbers need 6 or more digits. Staff are never limited. Change the
+   limits at the top of the file and run it again.
+2. **Close sign-ups.** Authentication -> Sign In / Providers: turn off **Allow new users to sign up**.
+   Staff accounts are added by you in Authentication -> Users.
+3. **Strong staff passwords.** Authentication -> Providers -> Email (or Auth settings): set a minimum
+   password length of 12 or more. Give every staff member their own login and a unique password.
+4. **Site URL.** Authentication -> URL Configuration: set the Site URL to the live address.
+5. **Check the advisor.** Advisors -> Security Advisor: fix anything it lists as an error.
+
+And on your accounts: turn on two-factor authentication for Supabase, Netlify and GitHub, since anyone
+with those logins controls the site.
 
 ## 6. First things to do in the dashboard
 
