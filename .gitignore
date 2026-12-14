@@ -7,3 +7,6 @@ dist
 .taste-skill
 shots
 .claude
+
+# Local Netlify folder
+.netlify

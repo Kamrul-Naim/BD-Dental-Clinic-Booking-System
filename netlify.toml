@@ -1,0 +1,29 @@
+# Netlify: build settings, the single-page-app fallback and caching.
+# The Supabase URL and anon key come from .env.local on a local build, or from
+# the site's environment variables (VITE_SUPABASE_URL, VITE_SUPABASE_ANON_KEY)
+# when Netlify builds from GitHub.
+
+[build]
+  command = "npm run build"
+  publish = "dist"
+
+[build.environment]
+  NODE_VERSION = "22"
+
+# Every page path (/admin, /admin/appointments, ...) loads the app.
+[[redirects]]
+  from = "/*"
+  to = "/index.html"
+  status = 200
+
+# Vite's hashed bundles never change, so they can be cached for a year.
+[[headers]]
+  for = "/assets/*"
+  [headers.values]
+    Cache-Control = "public, max-age=31536000, immutable"
+
+[[headers]]
+  for = "/*"
+  [headers.values]
+    X-Content-Type-Options = "nosniff"
+    Referrer-Policy = "strict-origin-when-cross-origin"
